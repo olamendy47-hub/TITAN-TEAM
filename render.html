@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TITAN AI — Search & Voice Assistant</title>
+  <style>
+    :root {
+      --bg-app: #0d0f14;
+      --bg-sidebar: #090b0f;
+      --bg-surface: #141821;
+      --bg-elevated: #1c2230;
+      --bg-hover: #242c3d;
+      --bg-user: #2563eb;
+      --bg-user-text: #ffffff;
+      --border: rgba(148, 163, 184, 0.14);
+      --text-main: #f3f4f6;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #a855f7;
+      --accent-3: #34d399;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    [data-theme="light"] {
+      --bg-app: #ffffff;
+      --bg-sidebar: #f7f8fa;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f1f3f6;
+      --bg-hover: #e5e9f0;
+      --bg-user: #1d4ed8;
+      --bg-user-text: #ffffff;
+      --border: rgba(15, 23, 42, 0.12);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --accent: #0284c7;
+      --accent-2: #7c3aed;
+      --accent-3: #059669;
+      --accent-soft: rgba(2, 132, 199, 0.1);
+      --shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg-app);
+      color: var(--text-main);
+      height: 100dvh;
+      display: flex;
+      overflow: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    @keyframes titanGradientFlow {
+      0% {
+        background-position: 0% 50%;
+      }
+      50% {
+        background-position: 100% 50%;
+      }
+      100% {
+        background-position: 0% 50%;
+      }
+    }
+
+    @keyframes titanFloatPulse {
+      0%, 100% {
+        transform: translateY(0px) scale(1);
+      }
+      50% {
+        transform: translateY(-3px) scale(1.03);
+      }
+    }
+
+    @keyframes titanAuraGlow {
+      0%, 100% {
+        box-shadow: 0 0 14px rgba(56, 189, 248, 0.35), 0 0 28px rgba(168, 85, 247, 0.2);
+      }
+      50% {
+        box-shadow: 0 0 20px rgba(168, 85, 247, 0.5), 0 0 34px rgba(52, 211, 153, 0.28);
+      }
+    }
+
+    @keyframes titanOrbitRing {
+      0% {
+        transform: rotate(0deg);
+      }
+      100% {
+        transform: rotate(360deg);
+      }
+    }
+
+    .titan-wordmark {
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-3), var(--accent));
+      background-size: 250% 250%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: titanGradientFlow 5s ease infinite, titanFloatPulse 3.2s ease-in-out infinite;
+      display: inline-block;
+    }
+
+    .titan-emblem-wrap {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .titan-orbit {
+      position: absolute;
+      inset: 0;
+      border-radius: 13px;
+      background: conic-gradient(from 0deg, var(--accent), var(--accent-2), var(--accent-3), var(--accent));
+      animation: titanOrbitRing 6s linear infinite;
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      padding: 2px;
+    }
+
+    .titan-emblem {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1d4ed8, #7c3aed);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 15px;
+      display: grid;
+      place-items: center;
+      animation: titanAuraGlow 3.6s ease-in-out infinite;
+    }
+
+    .sidebar {
+      width: 270px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      gap: 10px;
+      flex-shrink: 0;
+      z-index: 40;
+      transition: transform 0.22s ease;
+    }
+
+    .sidebar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .new-chat-btn {
+      flex: 1;
+      justify-content: center;
+    }
+
+    .chat-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 2px;
+    }
+
+    .chat-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 13px;
+      text-align: left;
+      width: 100%;
+    }
+
+    .chat-item:hover {
+      background: var(--bg-elevated);
+    }
+
+    .chat-item.active {
+      background: var(--bg-elevated);
+      border-color: var(--border);
+    }
+
+    .chat-item-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+    }
+
+    .delete-chat-btn {
+      padding: 2px 6px;
+      font-size: 11px;
+      border-radius: 6px;
+      opacity: 0.7;
+    }
+
+    .delete-chat-btn:hover {
+      opacity: 1;
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 30;
+    }
+
+    .backdrop.show {
+      display: block;
+    }
+
+    .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100dvh;
+      position: relative;
+    }
+
+    header {
+      height: 58px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-app);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .menu-btn {
+      display: none;
+    }
+
+    .header-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .header-title {
+      font-size: 18px;
+    }
+
+    .header-badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    button:hover {
+      background: var(--bg-hover);
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button.primary {
+      background: var(--bg-user);
+      border-color: var(--bg-user);
+      color: var(--bg-user-text);
+    }
+
+    button.active-pill {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 16px 28px;
+    }
+
+    .content-col {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .settings-panel {
+      display: none;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .settings-panel.open {
+      display: block;
+    }
+
+    .settings-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .settings-top h2 {
+      font-size: 16px;
+    }
+
+    .settings-block {
+      margin-bottom: 16px;
+    }
+
+    .settings-block:last-child {
+      margin-bottom: 0;
+    }
+
+    .settings-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .voice-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+
+    .voice-card {
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      padding: 11px 12px;
+      gap: 4px;
+    }
+
+    .voice-card.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .voice-card-head {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .voice-pill {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .voice-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .hint-text {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .hero-box {
+      text-align: center;
+      padding: 24px 14px 10px;
+    }
+
+    .hero-title {
+      font-size: 32px;
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+
+    .hero-sub {
+      color: var(--text-muted);
+      font-size: 14.5px;
+      max-width: 560px;
+      margin: 0 auto 18px;
+      line-height: 1.5;
+    }
+
+    .starter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      text-align: left;
+    }
+
+    .starter-btn {
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 12px 13px;
+      background: var(--bg-surface);
+      border-radius: 14px;
+      gap: 4px;
+    }
+
+    .starter-title {
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .starter-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .messages {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .msg-row {
+      display: flex;
+      gap: 11px;
+      align-items: flex-start;
+    }
+
+    .msg-row.user {
+      justify-content: flex-end;
+    }
+
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13px;
+      flex-shrink: 0;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+    }
+
+    .avatar.bot {
+      background: linear-gradient(135deg, #1d4ed8, #7c3aed);
+      color: #ffffff;
+      border: none;
+    }
+
+    .msg-bubble {
+      max-width: min(85%, 640px);
+      padding: 12px 15px;
+      border-radius: 16px;
+      line-height: 1.58;
+      font-size: 14.5px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .msg-row.user .msg-bubble {
+      background: var(--bg-user);
+      color: var(--bg-user-text);
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg-row.bot .msg-bubble {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .mini-btn {
+      padding: 3px 8px;
+      font-size: 11.5px;
+      border-radius: 7px;
+    }
+
+    .sources-box {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .sources-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .source-link {
+      display: block;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      text-decoration: none;
+      font-size: 12.5px;
+    }
+
+    .source-link:hover {
+      border-color: var(--accent);
+    }
+
+    .source-domain {
+      font-size: 11px;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+
+    .source-snippet {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+      margin-top: 2px;
+    }
+
+    .composer-shell {
+      padding: 10px 16px 14px;
+      background: var(--bg-app);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .composer-box {
+      max-width: 780px;
+      margin: 0 auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 10px 12px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    textarea {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      font: inherit;
+      font-size: 14.5px;
+      line-height: 1.45;
+      resize: none;
+      min-height: 26px;
+      max-height: 140px;
+      padding: 4px 2px;
+    }
+
+    textarea:focus {
+      outline: none;
+    }
+
+    .composer-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mode-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mode-btn {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 999px;
+    }
+
+    @media (max-width: 820px) {
+      .sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        transform: translateX(-100%);
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .menu-btn {
+        display: inline-flex;
+      }
+
+      .hero-title {
+        font-size: 26px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="backdrop" id="backdrop"></div>
+
+  <aside class="sidebar" id="sidebar" aria-label="Chat History">
+    <div class="sidebar-top">
+      <button type="button" class="primary new-chat-btn" id="newChatBtn">＋ New chat</button>
+      <button type="button" id="closeSidebarBtn" aria-label="Close sidebar">✕</button>
+    </div>
+
+    <div class="settings-label" style="margin-top: 4px;">Recent Chats</div>
+    <div class="chat-list" id="chatList"></div>
+
+    <div class="sidebar-footer">
+      <button type="button" id="sidebarThemeBtn">☀️ White Theme</button>
+      <button type="button" id="sidebarSettingsBtn">⚙️ Voice & Settings</button>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header>
+      <div class="header-left">
+        <button type="button" class="menu-btn" id="openSidebarBtn" aria-label="Open menu">☰</button>
+        <div class="header-title-wrap">
+          <div class="titan-emblem-wrap">
+            <div class="titan-orbit"></div>
+            <div class="titan-emblem">T</div>
+          </div>
+          <span class="titan-wordmark header-title">TITAN AI</span>
+          <span class="header-badge" id="modeBadge">Web + AI</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="headerThemeBtn">☀️ White</button>
+        <button type="button" id="headerSettingsBtn">⚙️ Settings</button>
+      </div>
+    </header>
+
+    <div class="scroll-area" id="scrollArea">
+      <div class="content-col">
+        <section class="settings-panel" id="settingsPanel" aria-label="TITAN AI Settings">
+          <div class="settings-top">
+            <h2><span class="titan-wordmark">TITAN AI</span> Settings</h2>
+            <button type="button" id="closeSettingsBtn">✕ Close</button>
+          </div>
+
+          <div class="settings-block">
+            <span class="settings-label">Theme</span>
+            <div class="controls-row">
+              <button type="button" id="darkModeBtn" class="active-pill">🌙 Dark Theme</button>
+              <button type="button" id="whiteModeBtn">☀️ White Theme</button>
+            </div>
+          </div>
+
+          <div class="settings-block">
+            <span class="settings-label">Bot Voice (2 Male · 2 Female)</span>
+            <div class="voice-grid" id="voiceGrid"></div>
+            <div class="controls-row" style="margin-top: 10px;">
+              <button type="button" id="testVoiceBtn" class="primary">🔊 Test Voice</button>
+              <button type="button" id="stopVoiceBtn">⏹ Stop</button>
+              <button type="button" id="autoSpeakBtn" class="active-pill">Auto-Speak: ON</button>
+            </div>
+            <div class="hint-text" id="voiceHint">
+              Tap any voice preset to preview how TITAN AI speaks.
+            </div>
+          </div>
+        </section>
+
+        <section class="hero-box" id="heroBox">
+          <h1 class="hero-title"><span class="titan-wordmark">TITAN AI</span></h1>
+          <p class="hero-sub">
+            Search topics online, get structured answers, switch between White and Dark mode, and customize TITAN AI's voice.
+          </p>
+          <div class="starter-grid">
+            <button type="button" class="starter-btn" data-q="Search online about artificial intelligence and how neural networks learn">
+              <span class="starter-title">🌐 Search AI & Neural Networks</span>
+              <span class="starter-sub">Pulls live online summaries & links</span>
+            </button>
+            <button type="button" class="starter-btn" data-q="Explain quantum computing in clear, simple terms">
+              <span class="starter-title">⚛️ Explain Quantum Computing</span>
+              <span class="starter-sub">Clear breakdown with online sources</span>
+            </button>
+            <button type="button" class="starter-btn" data-q="Search online about solar energy efficiency and battery storage">
+              <span class="starter-title">🔋 Solar & Battery Storage</span>
+              <span class="starter-sub">Live lookup on clean energy tech</span>
+            </button>
+            <button type="button" class="starter-btn" data-q="Help me plan a 7-day learning roadmap for web development">
+              <span class="starter-title">🗺️ 7-Day Coding Roadmap</span>
+              <span class="starter-sub">Step-by-step study structure</span>
+            </button>
+          </div>
+        </section>
+
+        <div class="messages" id="messages"></div>
+      </div>
+    </div>
+
+    <div class="composer-shell">
+      <form class="composer-box" id="composerForm">
+        <div class="input-row">
+          <textarea
+            id="promptInput"
+            rows="1"
+            placeholder="Ask TITAN AI or search anything online..."
+            aria-label="Ask TITAN AI or search anything online"
+          ></textarea>
+          <button type="submit" class="primary" id="sendBtn">Send</button>
+        </div>
+        <div class="composer-bottom">
+          <div class="mode-group">
+            <button type="button" class="mode-btn active-pill" data-mode="hybrid">🌐 Web + AI</button>
+            <button type="button" class="mode-btn" data-mode="web">🔎 Web Search</button>
+            <button type="button" class="mode-btn" data-mode="assistant">⚡ Assistant</button>
+          </div>
+          <span class="hint-text" id="voiceStatusLine" style="margin-top:0;">Voice: TITAN Prime (Male 1)</span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const VOICES = [
+      {
+        id: "male-1",
+        name: "TITAN Prime",
+        tag: "Male 1",
+        desc: "Deep, sharp & commanding",
+        pitch: 0.80,
+        rate: 0.98,
+        gender: "male",
+        sample: "TITAN Prime online. Ask me anything or search the web."
+      },
+      {
+        id: "male-2",
+        name: "Atlas",
+        tag: "Male 2",
+        desc: "Calm, warm & steady",
+        pitch: 0.94,
+        rate: 0.94,
+        gender: "male",
+        sample: "Atlas here. I will break down complex topics step by step."
+      },
+      {
+        id: "female-1",
+        name: "Nova",
+        tag: "Female 1",
+        desc: "Bright, crisp & energetic",
+        pitch: 1.25,
+        rate: 1.05,
+        gender: "female",
+        sample: "Hey, I am Nova! Let us explore ideas and search anything online."
+      },
+      {
+        id: "female-2",
+        name: "Aria",
+        tag: "Female 2",
+        desc: "Smooth, natural & helpful",
+        pitch: 1.12,
+        rate: 0.97,
+        gender: "female",
+        sample: "Hello, I am Aria. Ready to help with answers, research, and ideas."
+      }
+    ];
+
+    const STORAGE_KEY = "titan_ai_workspace_v1";
+
+    const state = {
+      theme: "dark",
+      voiceId: "male-1",
+      autoSpeak: true,
+      mode: "hybrid",
+      chats: [],
+      activeChatId: null,
+      systemVoices: []
+    };
+    
+    const htmlEl = document.documentElement;
+    const sidebar = document.getElementById("sidebar");
+    const backdrop = document.getElementById("backdrop");
+    const openSidebarBtn = document.getElementById("openSidebarBtn");
+    const closeSidebarBtn = document.getElementById("closeSidebarBtn");
+    const newChatBtn = document.getElementById("newChatBtn");
+    const chatListEl = document.getElementById("chatList");
+    const messagesEl = document.getElementById("messages");
+    const heroBox = document.getElementById("heroBox");
+    const scrollArea = document.getElementById("scrollArea");
+    const composerForm = document.getElementById("composerForm");
+    const promptInput = document.getElementById("promptInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const settingsPanel = document.getElementById("settingsPanel");
+    const headerSettingsBtn = document.getElementById("headerSettingsBtn");
+    const sidebarSettingsBtn = document.getElementById("sidebarSettingsBtn");
+    const closeSettingsBtn = document.getElementById("closeSettingsBtn");
+    const headerThemeBtn = document.getElementById("headerThemeBtn");
+    const sidebarThemeBtn = document.getElementById("sidebarThemeBtn");
+    const darkModeBtn = document.getElementById("darkModeBtn");
+    const whiteModeBtn = document.getElementById("whiteModeBtn");
+    const voiceGrid = document.getElementById("voiceGrid");
+    const testVoiceBtn = document.getElementById("testVoiceBtn");
+    const stopVoiceBtn = document.getElementById("stopVoiceBtn");
+    const autoSpeakBtn = document.getElementById("autoSpeakBtn");
+    const voiceHint = document.getElementById("voiceHint");
+    const voiceStatusLine = document.getElementById("voiceStatusLine");
+    const modeBadge = document.getElementById("modeBadge");
+
+    function createChat(title = "New Chat") {
+      return {
+        id: "chat_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        title,
+        messages: []
+      };
+    }
+
+    function getActiveChat() {
+      return state.chats.find((c) => c.id === state.activeChatId) || state.chats[0];
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            theme: state.theme,
+            voiceId: state.voiceId,
+            autoSpeak: state.autoSpeak,
+            mode: state.mode,
+            chats: state.chats,
+            activeChatId: state.activeChatId
+          })
+        );
+      } catch (_) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.theme === "light" || parsed.theme === "dark") state.theme = parsed.theme;
+          if (parsed.voiceId && VOICES.some((v) => v.id === parsed.voiceId)) state.voiceId = parsed.voiceId;
+          if (typeof parsed.autoSpeak === "boolean") state.autoSpeak = parsed.autoSpeak;
+          if (["hybrid", "web", "assistant"].includes(parsed.mode)) state.mode = parsed.mode;
+          if (Array.isArray(parsed.chats) && parsed.chats.length) {
+            state.chats = parsed.chats;
+            state.activeChatId = parsed.activeChatId || parsed.chats[0].id;
+            return;
+          }
+        }
+      } catch (_) {}
+      const initial = createChat("New Chat");
+      state.chats = [initial];
+      state.activeChatId = initial.id;
+    }
+
+    function setTheme(theme) {
+      state.theme = theme;
+      htmlEl.setAttribute("data-theme", theme);
+      if (theme === "dark") {
+        headerThemeBtn.textContent = "☀️ White";
+        sidebarThemeBtn.textContent = "☀️ White Theme";
+        darkModeBtn.classList.add("active-pill");
+        whiteModeBtn.classList.remove("active-pill");
+      } else {
+        headerThemeBtn.textContent = "🌙 Dark";
+        sidebarThemeBtn.textContent = "🌙 Dark Theme";
+        whiteModeBtn.classList.add("active-pill");
+        darkModeBtn.classList.remove("active-pill");
+      }
+      saveState();
+    }
+
+    function getVoice() {
+      return VOICES.find((v) => v.id === state.voiceId) || VOICES[0];
+    }
+
+    function renderVoices() {
+      voiceGrid.innerHTML = "";
+      const active = getVoice();
+      voiceStatusLine.textContent = `Voice: ${active.name} (${active.tag})`;
+
+      VOICES.forEach((v) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "voice-card" + (v.id === state.voiceId ? " selected" : "");
+        btn.innerHTML = `
+          <div class="voice-card-head">
+            <span>${v.name}</span>
+            <span class="voice-pill">${v.tag}</span>
+          </div>
+          <div class="voice-desc">${v.desc}</div>
+        `;
+        btn.addEventListener("click", () => {
+          state.voiceId = v.id;
+          renderVoices();
+          saveState();
+          speak(v.sample);
+        });
+        voiceGrid.appendChild(btn);
+      });
+    }
+
+    function refreshSystemVoices() {
+      if (!("speechSynthesis" in window)) {
+        voiceHint.textContent = "Speech synthesis is unavailable in this viewer.";
+        return;
+      }
+      state.systemVoices = window.speechSynthesis.getVoices() || [];
+      if (state.systemVoices.length) {
+        voiceHint.textContent = `Loaded ${state.systemVoices.length} device voice(s). Tap any preset above to test.`;
+      }
+    }
+
+    function pickSystemVoice(gender) {
+      if (!state.systemVoices.length) return null;
+      const en = state.systemVoices.filter((v) => /en/i.test(v.lang));
+      const pool = en.length ? en : state.systemVoices;
+      const femaleRe = /(female|aria|samantha|victoria|zira|jenny|ava|serena|claire)/i;
+      const maleRe = /(male|david|mark|daniel|guy|ryan|arthur|george|alex)/i;
+      if (gender === "female") return pool.find((v) => femaleRe.test(v.name)) || pool[0];
+      if (gender === "male") return pool.find((v) => maleRe.test(v.name)) || pool[0];
+      return pool[0];
+    }
+
+    function speak(text) {
+      if (!("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const profile = getVoice();
+        const cleaned = text.replace(/https?:\/\/\S+/g, "").replace(/[*#_`]/g, "");
+        const utter = new SpeechSynthesisUtterance(cleaned);
+        const sysVoice = pickSystemVoice(profile.gender);
+        if (sysVoice) utter.voice = sysVoice;
+        utter.pitch = profile.pitch;
+        utter.rate = profile.rate;
+        window.speechSynthesis.speak(utter);
+      } catch (_) {}
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      document.querySelectorAll(".mode-btn").forEach((btn) => {
+        btn.classList.toggle("active-pill", btn.dataset.mode === mode);
+      });
+      if (mode === "hybrid") modeBadge.textContent = "Web + AI";
+      else if (mode === "web") modeBadge.textContent = "Web Search";
+      else modeBadge.textContent = "Assistant";
+      saveState();
+    }
+
+    function stripHtml(html) {
+      const div = document.createElement("div");
+      div.innerHTML = html || "";
+      return (div.textContent || div.innerText || "").trim();
+    }
+
+    function cleanSearchQuery(raw) {
+      return raw
+        .replace(/^(search\s+(online\s+)?(for\s+|about\s+)?|find\s+(online\s+)?(info\s+on\s+|about\s+)?|look\s+up\s+|who\s+is\s+|what\s+is\s+|tell\s+me\s+about\s+)/i, "")
+        .trim() || raw.trim();
+    }
+
+    async function searchWebOnline(query) {
+      const q = cleanSearchQuery(query);
+      const results = [];
+
+      try {
+        const wikiSearchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&utf8=&format=json&origin=*&srlimit=4`;
+        const res = await fetch(wikiSearchUrl);
+        if (res.ok) {
+          const data = await res.json();
+          const items = (data.query && data.query.search) || [];
+          items.forEach((item) => {
+            results.push({
+              title: item.title,
+              url: `https://en.wikipedia.org/wiki/${encodeURIComponent(item.title.replace(/ /g, "_"))}`,
+              domain: "en.wikipedia.org",
+              snippet: stripHtml(item.snippet)
+            });
+          });
+        }
+      } catch (_) {}
+
+      try {
+        const ddgUrl = `https://api.duckduckgo.com/?q=${encodeURIComponent(q)}&format=json&no_html=1&skip_disambig=1`;
+        const res = await fetch(ddgUrl);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.AbstractText && data.AbstractURL) {
+            results.unshift({
+              title: data.Heading || q,
+              url: data.AbstractURL,
+              domain: new URL(data.AbstractURL).hostname,
+              snippet: data.AbstractText
+            });
+          }
+          if (Array.isArray(data.RelatedTopics)) {
+            data.RelatedTopics.slice(0, 3).forEach((t) => {
+              if (t && t.FirstURL && t.Text) {
+                try {
+                  results.push({
+                    title: t.Text.split(" - ")[0] || q,
+                    url: t.FirstURL,
+                    domain: new URL(t.FirstURL).hostname,
+                    snippet: t.Text
+                  });
+                } catch (_) {}
+              }
+            });
+          }
+        }
+      } catch (_) {}
+
+      const seen = new Set();
+      return results.filter((r) => {
+        if (!r.url || seen.has(r.url)) return false;
+        seen.add(r.url);
+        return true;
+      }).slice(0, 4);
+    }
+
+    function buildAssistantAnswer(prompt, sources) {
+      const profile = getVoice();
+      if (sources && sources.length) {
+        const lead = sources[0].snippet
+          ? `${sources[0].snippet}.`
+          : `Found online references for "${cleanSearchQuery(prompt)}".`;
+        const extra = sources.length > 1
+          ? `\n\nAdditional topics found across ${sources.length} online results: ${sources.slice(1).map((s) => s.title).join(", ")}.`
+          : "";
+        return `TITAN AI (${profile.name}) checked live online sources for "${cleanSearchQuery(prompt)}":\n\n${lead}${extra}\n\nSelect any source card below to open the full article.`;
+      }
+
+      const lower = prompt.toLowerCase();
+      if (lower.includes("roadmap") || lower.includes("plan") || lower.includes("learn")) {
+        return `Here is a focused 7-day learning plan from TITAN AI (${profile.name}):\n• Days 1–2: Core syntax, page structure, and small daily exercises.\n• Days 3–4: Interactive logic, styling, and debugging.\n• Days 5–6: Build a mini project combining what you practiced.\n• Day 7: Review mistakes, refine features, and explain your project aloud.`;
+      }
+      return `TITAN AI (${profile.name}) is ready to help with "${prompt}". If online search results are blocked by your network or viewer, try a shorter keyword query or switch modes below the input box.`;
+    }
+
+    function renderChatList() {
+      chatListEl.innerHTML = "";
+      state.chats.forEach((chat) => {
+        const wrap = document.createElement("div");
+        wrap.className = "chat-item" + (chat.id === state.activeChatId ? " active" : "");
+
+        const selectBtn = document.createElement("button");
+        selectBtn.type = "button";
+        selectBtn.style.cssText = "background:none;border:none;padding:0;flex:1;justify-content:flex-start;min-width:0;";
+        const titleSpan = document.createElement("span");
+        titleSpan.className = "chat-item-title";
+        titleSpan.textContent = chat.title;
+        selectBtn.appendChild(titleSpan);
+        selectBtn.addEventListener("click", () => {
+          state.activeChatId = chat.id;
+          saveState();
+          renderChatList();
+          renderMessages();
+          closeSidebar();
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "delete-chat-btn";
+        delBtn.textContent = "🗑";
+        delBtn.title = "Delete chat";
+        delBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          state.chats = state.chats.filter((c) => c.id !== chat.id);
+          if (!state.chats.length) {
+            const fresh = createChat("New Chat");
+            state.chats = [fresh];
+          }
+          if (state.activeChatId === chat.id) {
+            state.activeChatId = state.chats[0].id;
+          }
+          saveState();
+          renderChatList();
+          renderMessages();
+        });
+
+        wrap.appendChild(selectBtn);
+        wrap.appendChild(delBtn);
+        chatListEl.appendChild(wrap);
+      });
+    }
+
+    function renderMessages() {
+      const chat = getActiveChat();
+      messagesEl.innerHTML = "";
+      const hasMsgs = chat && chat.messages.length > 0;
+      heroBox.style.display = hasMsgs ? "none" : "block";
+      if (!hasMsgs) return;
+
+      chat.messages.forEach((m) => {
+        const row = document.createElement("div");
+        row.className = `msg-row ${m.role}`;
+
+        if (m.role === "bot") {
+          const av = document.createElement("div");
+          av.className = "avatar bot";
+          av.textContent = "T";
+          row.appendChild(av);
+        }
+
+        const bubble = document.createElement("div");
+        bubble.className = "msg-bubble";
+
+        const toolbar = document.createElement("div");
+        toolbar.className = "msg-toolbar";
+
+        const who = document.createElement("span");
+        who.textContent = m.role === "user" ? "You" : `TITAN AI · ${m.voiceName || getVoice().name}`;
+        toolbar.appendChild(who);
+
+        if (m.role === "bot") {
+          const speakBtn = document.createElement("button");
+          speakBtn.type = "button";
+          speakBtn.className = "mini-btn";
+          speakBtn.textContent = "🔊 Speak";
+          speakBtn.addEventListener("click", () => speak(m.text));
+          toolbar.appendChild(speakBtn);
+        }
+
+        const textNode = document.createElement("div");
+        textNode.textContent = m.text;
+
+        bubble.appendChild(toolbar);
+        bubble.appendChild(textNode);
+
+        if (m.role === "bot" && Array.isArray(m.sources) && m.sources.length) {
+          const srcBox = document.createElement("div");
+          srcBox.className = "sources-box";
+          const srcTitle = document.createElement("div");
+          srcTitle.className = "sources-title";
+          srcTitle.textContent = "Online Sources";
+          srcBox.appendChild(srcTitle);
+
+          m.sources.forEach((s) => {
+            const link = document.createElement("a");
+            link.className = "source-link";
+            link.href = s.url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.innerHTML = `
+              <div class="source-domain">${s.domain}</div>
+              <div style="font-weight:700;">${s.title}</div>
+              ${s.snippet ? `<div class="source-snippet">${s.snippet}</div>` : ""}
+            `;
+            srcBox.appendChild(link);
+          });
+
+          bubble.appendChild(srcBox);
+        }
+
+        row.appendChild(bubble);
+        messagesEl.appendChild(row);
+      });
+
+      scrollArea.scrollTop = scrollArea.scrollHeight;
+    }
+
+    async function sendPrompt(text) {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+
+      const chat = getActiveChat();
+      if (chat.messages.length === 0) {
+        chat.title = trimmed.slice(0, 36);
+      }
+
+      chat.messages.push({ role: "user", text: trimmed });
+      renderChatList();
+      renderMessages();
+
+      sendBtn.disabled = true;
+      sendBtn.textContent = "...";
+
+      let sources = [];
+      if (state.mode === "web" || state.mode === "hybrid") {
+        sources = await searchWebOnline(trimmed);
+      }
+
+      const profile = getVoice();
+      let replyText = "";
+      if (state.mode === "web") {
+        replyText = sources.length
+          ? `Online search results for "${cleanSearchQuery(trimmed)}" via TITAN AI (${profile.name}):`
+          : `No online search results returned for "${cleanSearchQuery(trimmed)}". Check your internet connection or try broader keywords.`;
+      } else {
+        replyText = buildAssistantAnswer(trimmed, sources);
+      }
+
+      chat.messages.push({
+        role: "bot",
+        text: replyText,
+        sources,
+        voiceName: profile.name
+      });
+
+      saveState();
+      renderMessages();
+
+      sendBtn.disabled = false;
+      sendBtn.textContent = "Send";
+
+      if (state.autoSpeak) {
+        speak(replyText);
+      }
+    }
+
+    function openSidebar() {
+      sidebar.classList.add("open");
+      backdrop.classList.add("show");
+    }
+
+    function closeSidebar() {
+      sidebar.classList.remove("open");
+      backdrop.classList.remove("show");
+    }
+
+    openSidebarBtn.addEventListener("click", openSidebar);
+    closeSidebarBtn.addEventListener("click", closeSidebar);
+    backdrop.addEventListener("click", closeSidebar);
+
+    newChatBtn.addEventListener("click", () => {
+      const fresh = createChat("New Chat");
+      state.chats.unshift(fresh);
+      state.activeChatId = fresh.id;
+      saveState();
+      renderChatList();
+      renderMessages();
+      closeSidebar();
+    });
+
+    function toggleTheme() {
+      setTheme(state.theme === "dark" ? "light" : "dark");
+    }
+    
+    headerThemeBtn.addEventListener("click", toggleTheme);
+    sidebarThemeBtn.addEventListener("click", toggleTheme);
+    darkModeBtn.addEventListener("click", () => setTheme("dark"));
+    whiteModeBtn.addEventListener("click", () => setTheme("light"));
+
+    function toggleSettings(force) {
+      const next = typeof force === "boolean" ? force : !settingsPanel.classList.contains("open");
+      settingsPanel.classList.toggle("open", next);
+      closeSidebar();
+    }
+
+    headerSettingsBtn.addEventListener("click", () => toggleSettings());
+    sidebarSettingsBtn.addEventListener("click", () => toggleSettings(true));
+    closeSettingsBtn.addEventListener("click", () => toggleSettings(false));
+
+    testVoiceBtn.addEventListener("click", () => speak(getVoice().sample));
+    stopVoiceBtn.addEventListener("click", () => {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    });
+
+    autoSpeakBtn.addEventListener("click", () => {
+      state.autoSpeak = !state.autoSpeak;
+      autoSpeakBtn.textContent = `Auto-Speak: ${state.autoSpeak ? "ON" : "OFF"}`;
+      autoSpeakBtn.classList.toggle("active-pill", state.autoSpeak);
+      saveState();
+    });
+
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => setMode(btn.dataset.mode));
+    });
+
+    document.querySelectorAll(".starter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        sendPrompt(btn.dataset.q || "");
+      });
+    });
+
+    composerForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = promptInput.value;
+      promptInput.value = "";
+      promptInput.style.height = "auto";
+      sendPrompt(val);
+    });
+
+    promptInput.addEventListener("input", () => {
+      promptInput.style.height = "auto";
+      promptInput.style.height = Math.min(promptInput.scrollHeight, 140) + "px";
+    });
+
+    promptInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        composerForm.dispatchEvent(new Event("submit"));
+      }
+    });
+
+    if ("speechSynthesis" in window) {
+      refreshSystemVoices();
+      window.speechSynthesis.onvoiceschanged = refreshSystemVoices;
+    }
+
+    loadState();
+    setTheme(state.theme);
+    setMode(state.mode);
+    autoSpeakBtn.textContent = `Auto-Speak: ${state.autoSpeak ? "ON" : "OFF"}`;
+    autoSpeakBtn.classList.toggle("active-pill", state.autoSpeak);
+    renderVoices();
+    renderChatList();
+    renderMessages();
+  </script>
+</body>
+</html>
